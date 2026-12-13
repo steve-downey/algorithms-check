@@ -83,7 +83,7 @@ add_test(
     NAME algorithms-check.scope-multi-config
     COMMAND
         ${CMAKE_COMMAND}
-        "-DSCOPE_SCRIPT=${PROJECT_SOURCE_DIR}/cmake/no-raw-loops-scope.cmake"
+        "-DSCOPE_SCRIPT=${PROJECT_SOURCE_DIR}/cmake/scope.cmake"
         "-DREPO_ROOT=${PROJECT_SOURCE_DIR}"
         "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}/scope-multi-config" -P
         "${CMAKE_CURRENT_SOURCE_DIR}/run-scope.cmake"

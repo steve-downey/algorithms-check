@@ -1,24 +1,23 @@
-# cmake/no-raw-loops-scope.cmake                                 -*-cmake-*-
+# cmake/scope.cmake                                              -*-cmake-*-
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #
-# Turn a compile database into the specgen-no-raw-loops pass's file list
-# (docs/plans/no-raw-loops-tidy-plugin.md, "The pass"). The database is the
-# source of truth for what the tree compiles: production translation units
-# appear because they build, and with CMAKE_VERIFY_INTERFACE_HEADER_SETS on
-# in the gcc-release preset every FILE_SET header appears as its own
-# verification TU — that is the machinery for "every header as its own TU",
-# and nothing bespoke.
+# Turn a compile database into the style gates' file list. The database is
+# the source of truth for what the tree compiles: production translation
+# units appear because they build, and with CMAKE_VERIFY_INTERFACE_HEADER_SETS
+# on, every FILE_SET header appears as its own verification TU, which is how
+# every header is checked as its own TU with nothing bespoke.
 #
-#   cmake -DCOMPILE_DB=<build>/compile_commands.json [-DOUT=<file>]
-#         [-DDB_OUT=<file>] -P tools/tidy/no-raw-loops-scope.cmake
+#   cmake -DCOMPILE_DB=<build>/compile_commands.json -DROOT=<project root>
+#         [-DSKIP=<plugin sources>] [-DEXCLUDE_FILE=<file>]
+#         [-DOUT=<file>] [-DDB_OUT=<file>] [-DEXPECTED=<file>]
+#         -P cmake/scope.cmake
 #
-# Writes one entry per line, sorted: to OUT when given (the form the pass
-# driver consumes), otherwise to stdout. Exactly the text gate's exclusions
-# apply — tests/ and vendor/ (repo-relative), any *.test.cpp — plus _deps/,
-# since the fetched Catch2 sources appear in the database once tests are
-# configured; examples/ is in scope (examples-scope decision, recorded in the
-# plan). Everything else stays, the build-tree header-verification TUs
-# included: their findings land in the real headers they include.
+# A file is in scope when it is under ROOT, not under SKIP (the plugin's own
+# sources, when the project builds it), not fetched (/_deps/),
+# and its path relative to ROOT matches none of the regular expressions in
+# EXCLUDE_FILE, one per line. algorithms_check_style_gates applies the same
+# rule to the targets at configure time. Writes one entry per line, sorted:
+# to OUT when given, otherwise to stdout.
 #
 # DB_OUT, when given, receives the kept entries as a compile database of
 # their own, one entry per file, with the flags that do not survive a clang
@@ -32,32 +31,60 @@
 # one; the scanning flags are unknown arguments outright — while none of it
 # changes what the check reads, which is the point: the gate gives one
 # answer in every configuration. One entry per file for the same reason: a
-# multi-config database (the Makefile lane) lists every file once per
+# multi-config generator's database lists every file once per
 # configuration, and clang-tidy would parse it once per entry, reporting
 # each finding that many times over; the first entry in the database is the
 # one kept. The style gates point clang-tidy's -p at DB_OUT's directory
 # instead of the build's.
 #
 # EXPECTED, when given, names the scope the style gates' edges were written
-# for at configure time (tools/tidy/style-gates.cmake), one file per line.
+# for at configure time (algorithms_check_style_gates), one file per line.
 # The two lists must agree: a TU the database compiles but no edge checks
 # would pass unchecked, and one the edges name but the database lacks has no
 # command to parse with. Both outputs are rewritten only when their content
 # changes, so the edges that depend on DB_OUT rerun only when a compile
 # command moved.
 
-if(NOT DEFINED COMPILE_DB)
-    message(FATAL_ERROR "pass -DCOMPILE_DB=<build>/compile_commands.json")
-endif()
+foreach(_required COMPILE_DB ROOT)
+    if(NOT DEFINED ${_required})
+        message(FATAL_ERROR "scope.cmake: pass -D${_required}=...")
+    endif()
+endforeach()
 if(NOT EXISTS "${COMPILE_DB}")
     message(
         FATAL_ERROR
-        "no compile database at ${COMPILE_DB}; configure the preset first"
+        "no compile database at ${COMPILE_DB}; configure with CMAKE_EXPORT_COMPILE_COMMANDS=ON"
     )
 endif()
 
-get_filename_component(_repo_root "${CMAKE_CURRENT_LIST_DIR}" DIRECTORY)
-get_filename_component(_repo_root "${_repo_root}" DIRECTORY)
+set(_exclude "")
+if(DEFINED EXCLUDE_FILE)
+    file(STRINGS "${EXCLUDE_FILE}" _exclude)
+endif()
+set(_expected "")
+if(DEFINED EXPECTED)
+    file(STRINGS "${EXPECTED}" _expected)
+endif()
+
+# The rule algorithms_check_style_gates applies to the targets.
+function(_in_scope file out)
+    set(${out} FALSE PARENT_SCOPE)
+    cmake_path(IS_PREFIX ROOT "${file}" NORMALIZE _under_root)
+    set(_skipped FALSE)
+    if(SKIP)
+        cmake_path(IS_PREFIX SKIP "${file}" NORMALIZE _skipped)
+    endif()
+    if(NOT _under_root OR _skipped OR file MATCHES "/_deps/")
+        return()
+    endif()
+    cmake_path(RELATIVE_PATH file BASE_DIRECTORY "${ROOT}" OUTPUT_VARIABLE _rel)
+    foreach(_regex IN LISTS _exclude)
+        if(NOT _regex STREQUAL "" AND _rel MATCHES "${_regex}")
+            return()
+        endif()
+    endforeach()
+    set(${out} TRUE PARENT_SCOPE)
+endfunction()
 
 file(READ "${COMPILE_DB}" _db)
 string(JSON _count LENGTH "${_db}")
@@ -67,12 +94,18 @@ set(_db_entries "")
 math(EXPR _last "${_count} - 1")
 foreach(_idx RANGE 0 ${_last})
     string(JSON _file GET "${_db}" ${_idx} "file")
-    file(RELATIVE_PATH _rel "${_repo_root}" "${_file}")
-    if(_rel MATCHES "^tests/" OR _rel MATCHES "^vendor/")
-        continue()
-    endif()
-    if(_rel MATCHES "\\.test\\.cpp$" OR _file MATCHES "/_deps/")
-        continue()
+    # A header's verification TU lives in the build tree, which need not be
+    # under ROOT: whether its header is in scope was decided at configure
+    # time, from the header's own path, so it is kept when it was listed.
+    if(_file MATCHES "_verify_interface_header_sets/")
+        if(DEFINED EXPECTED AND NOT "${_file}" IN_LIST _expected)
+            continue()
+        endif()
+    else()
+        _in_scope("${_file}" _keep)
+        if(NOT _keep)
+            continue()
+        endif()
     endif()
     if(DEFINED DB_OUT AND NOT "${_file}" IN_LIST _files)
         # The flags live in the entry's "command" member; the tokens being
@@ -121,7 +154,6 @@ function(_write_if_different path content)
 endfunction()
 
 if(DEFINED EXPECTED)
-    file(STRINGS "${EXPECTED}" _expected)
     set(_unchecked ${_files})
     list(REMOVE_ITEM _unchecked ${_expected})
     set(_uncompiled ${_expected})
@@ -134,7 +166,7 @@ if(DEFINED EXPECTED)
             "the style gates' scope disagrees with ${COMPILE_DB}:\n"
             "in the database, no edge:\n  ${_unchecked}\n"
             "an edge, not in the database:\n  ${_uncompiled}\n"
-            "(tools/tidy/style-gates.cmake lists the TUs at configure time)"
+            "(algorithms_check_style_gates lists the TUs at configure time)"
         )
     endif()
 endif()
