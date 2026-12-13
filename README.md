@@ -72,12 +72,59 @@ clang-tidy --load .build/build-gcc-16/src/smd/algorithms_check/libalgorithms_che
   '--checks=-*,algorithms-no-raw-loops' file.cpp -- -std=c++23
 ```
 
+## Using it in a project
+
+Take the repository as a subdirectory (a git subtree under `vendor/` works well) and call the package's functions once every target in scope is defined:
+
+```cmake
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_VERIFY_INTERFACE_HEADER_SETS ON) # every public header checked as its own TU
+
+add_subdirectory(vendor/algorithms-check)
+# ... the project's own targets ...
+
+algorithms_check_style_gates(TESTS)
+algorithms_check_marker_baseline(
+  NAME style.marker-baseline
+  BASELINE ${PROJECT_SOURCE_DIR}/marker-baseline.tsv
+  KINDS "cursor scan" "awaiting rewrite"
+  GLOBS "src/*.cpp" "src/*.hpp"
+)
+```
+
+`algorithms_check_style_gates` makes each check a build edge per translation unit: one clang-tidy process and a stamp, scheduled by the build tool under its own `-j` like a compile, and rerun only when the TU or a header it includes changes.
+`cmake --build <dir> --target style` runs them all.
+The scope is every compiled source of every target under the project root, and the verification TU of every public header, less what `EXCLUDE` names (by default `tests/`, `vendor/` and `*.test.cpp`).
+At build time the scope is checked against the compile database, so a TU that compiles but is not checked fails the build.
+With `TESTS`, each check is also a ctest case, `style.<check>`, that builds its target serially, and `style.plugin-loads` checks the load.
+The function's comment in `cmake/algorithms-check.cmake` lists every argument; the census target and the order-only `DEPENDS` are there.
+
+The checks read their options from the project's `.clang-tidy`, as clang-tidy always does.
+
+`algorithms_check_marker_baseline` is the ratchet on marker kinds: per file, how many markers name each of `KINDS`, against a checked-in file.
+A count may fall and may not rise; either way the baseline changes in the same commit, and building `<NAME>.update` rewrites it.
+
+`algorithms_check_strip_test(NAME <test> SOURCE <file> INCLUDE_DIRS <dirs>)` breaks every marker in a copy of the file and requires one finding for each, so no marker in it is redundant.
+
+Before any edge runs, the plugin is loaded once.
+If it does not load, the build stops there with clang-tidy's own message and which mismatch it is: a newer C++ runtime than clang-tidy's, a different LLVM, or a plugin linked with libclangTidy.
+The runtime the plugin needs (`ALGORITHMS_CHECK_RUNTIME_DIR`, by default the directory of the compiler's `libstdc++.so`) is put first on the loader's path for every edge and test.
+
+Two cache variables change how it is taken:
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `ALGORITHMS_CHECK_REQUIRED` | `ON` | Off: a missing toolchain configures anyway, and the gates become failing tests that name what is missing. |
+| `ALGORITHMS_CHECK_PLUGIN` | empty | A plugin already built, used instead of building one. |
+
 ## Tests
 
 Each probe under `tests/probes/` is a freestanding source with the findings it must produce beside it, compared byte for byte; a probe with a `.config` runs under the options that file sets.
 `algorithms-check.loads` proves the plugin loads and registers.
+`algorithms-check.fixture` takes `tests/fixture/` the way a project would: the gates must pass on it clean, and fail on exactly the findings planted in `dirty.cpp` when it is configured with `FIXTURE_DIRTY`.
 
 ## Status
 
-The checks build and pass their probes here.
-The CMake under `cmake/` that runs them as build edges over a whole project is still specgen's, carried as it was; making it a package a project can call is the next step.
+The checks build and pass their probes, and the package runs them over a project.
+specgen still uses its own copy; moving it onto this package is next.
+The census report's text still describes specgen's loop-expression review.
