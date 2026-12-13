@@ -7,8 +7,8 @@
 # arguments. The pass must see one entry per file with no instrumentation
 # or scanning flag left on it, and the tests/ exclusion must still apply.
 #
-#   cmake -DSCOPE_SCRIPT=<tools/tidy/no-raw-loops-scope.cmake>
-#         -DREPO_ROOT=<repo> -DSCRATCH=<dir> -P run-scope.cmake
+#   cmake -DSCOPE_SCRIPT=<cmake/scope.cmake> -DREPO_ROOT=<a root>
+#         -DSCRATCH=<dir> -P run-scope.cmake
 
 foreach(_required SCOPE_SCRIPT REPO_ROOT SCRATCH)
     if(NOT DEFINED ${_required})
@@ -17,9 +17,10 @@ foreach(_required SCOPE_SCRIPT REPO_ROOT SCRATCH)
 endforeach()
 
 file(MAKE_DIRECTORY "${SCRATCH}")
+file(WRITE "${SCRATCH}/exclude.txt" "^(tests|vendor)/\n\\.test\\.cpp$\n")
 set(_db "${SCRATCH}/compile_commands.json")
-set(_kept "${REPO_ROOT}/src/beman/specgen/ir.cpp")
-set(_dropped "${REPO_ROOT}/tests/beman/specgen/ir.test.cpp")
+set(_kept "${REPO_ROOT}/src/smd/example/ir.cpp")
+set(_dropped "${REPO_ROOT}/tests/smd/example/ir.test.cpp")
 set(_scan
     "-fmodules-ts -fmodule-mapper=CMakeFiles/x.dir/Asan/ir.cpp.o.modmap -MD -fdeps-format=p1689r5 -fdeps-file=ir.ddi -fdeps-target=ir.o"
 )
@@ -35,7 +36,8 @@ file(
 
 execute_process(
     COMMAND
-        ${CMAKE_COMMAND} "-DCOMPILE_DB=${_db}" "-DOUT=${SCRATCH}/scope.txt"
+        ${CMAKE_COMMAND} "-DCOMPILE_DB=${_db}" "-DROOT=${REPO_ROOT}"
+        "-DEXCLUDE_FILE=${SCRATCH}/exclude.txt" "-DOUT=${SCRATCH}/scope.txt"
         "-DDB_OUT=${SCRATCH}/scrubbed.json" -P "${SCOPE_SCRIPT}"
     RESULT_VARIABLE _status
     ERROR_VARIABLE _err

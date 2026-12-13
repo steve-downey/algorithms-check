@@ -83,8 +83,28 @@ add_test(
     NAME algorithms-check.scope-multi-config
     COMMAND
         ${CMAKE_COMMAND}
-        "-DSCOPE_SCRIPT=${PROJECT_SOURCE_DIR}/cmake/no-raw-loops-scope.cmake"
+        "-DSCOPE_SCRIPT=${PROJECT_SOURCE_DIR}/cmake/scope.cmake"
         "-DREPO_ROOT=${PROJECT_SOURCE_DIR}"
         "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}/scope-multi-config" -P
         "${CMAKE_CURRENT_SOURCE_DIR}/run-scope.cmake"
+)
+
+# The package from outside: tests/fixture takes algorithms-check as a
+# consumer does, with this build's plugin, and run-fixture.cmake checks the
+# gates pass on it clean and fail on exactly the planted findings dirty.
+add_test(
+    NAME algorithms-check.fixture
+    COMMAND
+        ${CMAKE_COMMAND} "-DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/fixture"
+        "-DHOME=${PROJECT_SOURCE_DIR}"
+        "-DBINARY=${CMAKE_CURRENT_BINARY_DIR}/fixture"
+        "-DPLUGIN=$<TARGET_FILE:algorithms_check>"
+        "-DCLANG_TIDY=${ALGORITHMS_CHECK_CLANG_TIDY}" "-DCLANG_DIR=${Clang_DIR}"
+        "-DGENERATOR=${CMAKE_GENERATOR}" "-DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+        "-DC_COMPILER=${CMAKE_C_COMPILER}"
+        "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
+        "-DTOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}"
+        "-DBUILD_TYPE=${CMAKE_BUILD_TYPE}"
+        "-DRUNTIME_DIR=${ALGORITHMS_CHECK_RUNTIME_DIR}" -P
+        "${CMAKE_CURRENT_SOURCE_DIR}/run-fixture.cmake"
 )
