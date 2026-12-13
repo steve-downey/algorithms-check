@@ -1,4 +1,4 @@
-# tests/tidy/run-scope.cmake                                      -*-CMake-*-
+# tests/run-scope.cmake                                          -*-cmake-*-
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #
 # The scope script over a database shaped like the Makefile lane's: a

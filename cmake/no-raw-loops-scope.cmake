@@ -1,4 +1,4 @@
-# tools/tidy/no-raw-loops-scope.cmake                              -*-CMake-*-
+# cmake/no-raw-loops-scope.cmake                                 -*-cmake-*-
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #
 # Turn a compile database into the specgen-no-raw-loops pass's file list

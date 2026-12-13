@@ -1,4 +1,4 @@
-# tests/tidy/run-strip.cmake                                      -*-CMake-*-
+# tests/run-strip.cmake                                          -*-cmake-*-
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #
 # The negative test from the plan (docs/plans/no-raw-loops-tidy-plugin.md,

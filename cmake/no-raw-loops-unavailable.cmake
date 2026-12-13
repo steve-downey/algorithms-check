@@ -1,4 +1,4 @@
-# tools/tidy/no-raw-loops-unavailable.cmake                        -*-CMake-*-
+# cmake/no-raw-loops-unavailable.cmake                           -*-cmake-*-
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #
 # The loud-fail half of the no-raw-loops gate

@@ -1,4 +1,4 @@
-# tools/tidy/marker-baseline.cmake                                  -*-CMake-*-
+# cmake/marker-baseline.cmake                                    -*-cmake-*-
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #
 # The ratchet on two loop-marker kinds (docs/CODING_RULES.md, "No raw

@@ -1,28 +1,36 @@
-# tests/tidy/CMakeLists.txt                                       -*-CMake-*-
+# tests/CMakeLists.txt                                             -*-cmake-*-
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-# The specgen-no-raw-loops check's own tests
-# (docs/plans/no-raw-loops-tidy-plugin.md, "Testing the check"), independent
-# of the tree the check guards: one freestanding probe source per rule edge,
-# each pinned against an expected-diagnostics file, plus the strip-the-markers
-# negative over a production file. Conditional on the same probe as the
-# plugin target itself — except the scope script's own test, which is plain
-# CMake over a fixture database and runs wherever the tree configures.
-add_test(
-    NAME tidy.no-raw-loops.scope-multi-config
-    COMMAND
-        ${CMAKE_COMMAND}
-        "-DSCOPE_SCRIPT=${PROJECT_SOURCE_DIR}/tools/tidy/no-raw-loops-scope.cmake"
-        "-DREPO_ROOT=${PROJECT_SOURCE_DIR}"
-        "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}/scope-multi-config" -P
-        "${CMAKE_CURRENT_SOURCE_DIR}/run-scope.cmake"
-)
+# The checks' own tests: one freestanding probe source per rule edge, each
+# pinned against an expected-diagnostics file, and the plugin's load into
+# clang-tidy.
 
-if(NOT BEMAN_SPECGEN_TIDY_PLUGIN_TOOLCHAIN)
-    return()
+set(_runtime "")
+if(ALGORITHMS_CHECK_RUNTIME_DIR)
+    set(_runtime
+        "LD_LIBRARY_PATH=path_list_prepend:${ALGORITHMS_CHECK_RUNTIME_DIR}"
+    )
 endif()
 
-set(probes
+# The load: clang-tidy dlopens the plugin and lists its checks, which proves
+# registration reached the registry the binary reads -- the exact seam a
+# mismatched toolchain breaks.
+add_test(
+    NAME algorithms-check.loads
+    COMMAND
+        ${ALGORITHMS_CHECK_CLANG_TIDY} --load $<TARGET_FILE:algorithms_check>
+        --list-checks --checks=-*,algorithms-*
+)
+set_tests_properties(
+    algorithms-check.loads
+    PROPERTIES
+        PASS_REGULAR_EXPRESSION "algorithms-no-raw-loops"
+        ENVIRONMENT_MODIFICATION "${_runtime}"
+)
+
+# One test per probe: <check>.<probe>. A probe with a <probe>.config beside
+# it runs under the options that file sets; the rest run under the defaults.
+set(loop_probes
     marked_trailing
     marked_block
     marker_kinds
@@ -32,53 +40,51 @@ set(probes
     paren_next_line
     macro_loop
     template_twice
+    loop_options
+    loop_no_kinds
 )
-foreach(probe IN LISTS probes)
+set(switch_probes enum_switch marked_switch scalar_switch switch_options)
+set(census_probes census)
+
+function(add_probe check probe)
+    set(config "")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/probes/${probe}.config")
+        set(config "${CMAKE_CURRENT_SOURCE_DIR}/probes/${probe}.config")
+    endif()
     add_test(
-        NAME tidy.no-raw-loops.${probe}
+        NAME ${check}.${probe}
         COMMAND
-            ${CMAKE_COMMAND} "-DCLANG_TIDY=${BEMAN_SPECGEN_CLANG_TIDY}"
-            "-DPLUGIN=$<TARGET_FILE:beman.specgen.tidy>"
+            ${CMAKE_COMMAND} "-DCHECK=${check}"
+            "-DCLANG_TIDY=${ALGORITHMS_CHECK_CLANG_TIDY}"
+            "-DPLUGIN=$<TARGET_FILE:algorithms_check>" "-DCONFIG_FILE=${config}"
             "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/probes/${probe}.hpp"
             "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/probes/${probe}.expected"
             "-DACTUAL=${CMAKE_CURRENT_BINARY_DIR}/${probe}.out" -P
             "${CMAKE_CURRENT_SOURCE_DIR}/run-check.cmake"
     )
-endforeach()
+    set_tests_properties(
+        ${check}.${probe}
+        PROPERTIES ENVIRONMENT_MODIFICATION "${_runtime}"
+    )
+endfunction()
 
-# The no-raw-switch check's probes: the rule's edges, one source each.
-set(switch_probes enum_switch marked_switch scalar_switch)
+foreach(probe IN LISTS loop_probes)
+    add_probe(algorithms-no-raw-loops ${probe})
+endforeach()
 foreach(probe IN LISTS switch_probes)
-    add_test(
-        NAME tidy.no-raw-switch.${probe}
-        COMMAND
-            ${CMAKE_COMMAND} "-DCHECK=specgen-no-raw-switch"
-            "-DCLANG_TIDY=${BEMAN_SPECGEN_CLANG_TIDY}"
-            "-DPLUGIN=$<TARGET_FILE:beman.specgen.tidy>"
-            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/probes/${probe}.hpp"
-            "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/probes/${probe}.expected"
-            "-DACTUAL=${CMAKE_CURRENT_BINARY_DIR}/${probe}.out" -P
-            "${CMAKE_CURRENT_SOURCE_DIR}/run-check.cmake"
-    )
+    add_probe(algorithms-no-raw-switch ${probe})
+endforeach()
+foreach(probe IN LISTS census_probes)
+    add_probe(algorithms-census ${probe})
 endforeach()
 
-# The ;-list must not split the test's command line; run-strip.cmake splits
-# it back on the |.
-string(
-    REPLACE ";"
-    "|"
-    _specgen_implicit_dirs
-    "${CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES}"
-)
+# The scope script's own test: plain CMake over a fixture database.
 add_test(
-    NAME tidy.no-raw-loops.strip-markers
+    NAME algorithms-check.scope-multi-config
     COMMAND
-        ${CMAKE_COMMAND} "-DCLANG_TIDY=${BEMAN_SPECGEN_CLANG_TIDY}"
-        "-DPLUGIN=$<TARGET_FILE:beman.specgen.tidy>"
-        "-DSOURCE=${PROJECT_SOURCE_DIR}/src/beman/specgen/docblock.cpp"
-        "-DINCLUDE_DIR=${PROJECT_SOURCE_DIR}/include"
-        "-DIMPLICIT_DIRS=${_specgen_implicit_dirs}"
-        "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}/docblock_stripped.cpp" -P
-        "${CMAKE_CURRENT_SOURCE_DIR}/run-strip.cmake"
+        ${CMAKE_COMMAND}
+        "-DSCOPE_SCRIPT=${PROJECT_SOURCE_DIR}/cmake/no-raw-loops-scope.cmake"
+        "-DREPO_ROOT=${PROJECT_SOURCE_DIR}"
+        "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}/scope-multi-config" -P
+        "${CMAKE_CURRENT_SOURCE_DIR}/run-scope.cmake"
 )
-unset(_specgen_implicit_dirs)

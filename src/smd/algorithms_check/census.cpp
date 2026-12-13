@@ -1,12 +1,10 @@
-// tools/tidy/specgen_census_check.cpp                              -*-C++-*-
+// src/smd/algorithms_check/census.cpp                             -*-C++-*-
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 //
-// The loop-expression census (docs/plans/loop-expression-review.md, stage
-// "census"): one report-only check, `specgen-census`, that lists the places
-// where the "No raw loops" doctrine (docs/CODING_RULES.md) is met by the
-// letter and perhaps not by the spirit. It is not a gate and `style` does not
-// run it; the `census` target does, and tools/tidy/census-report.py turns
-// what it prints into docs/plans/loop-expression-census.md.
+// The loop-expression census: one report-only check, `algorithms-census`,
+// that lists the places where the "no raw loops" rule is met by the letter
+// and perhaps not by the spirit. It is not a gate; tools/census-report.py
+// turns what it prints into a table.
 //
 // Every finding is one warning whose message is `census <kind>: <fields>`,
 // the fields `name=value` separated by "; ". Four kinds:
@@ -19,11 +17,16 @@
 //              whether what it reads is a character
 //   loop       a loop statement, with its marker's reason
 //
-// This file registers its own module, so the gate checks in
-// specgen_tidy_module.cpp are untouched by it.
+// Option: Marker, the loop marker whose reason a `loop` finding quotes;
+// default `substrate generic algorithm`.
+
+#include <smd/algorithms_check/census.hpp>
+
+#include <smd/algorithms_check/marker.hpp>
 
 #include "clang-tidy/ClangTidyCheck.h"
 #include "clang-tidy/ClangTidyModule.h"
+#include "clang-tidy/ClangTidyOptions.h"
 
 #include <clang/AST/ASTContext.h>
 #include <clang/AST/ASTTypeTraits.h>
@@ -64,11 +67,9 @@
 #include <utility>
 #include <vector>
 
-namespace beman::specgen::tidy {
+namespace smd::algorithms_check {
 
 namespace {
-
-constexpr llvm::StringRef kMarker = "substrate generic algorithm";
 
 // How much of an expression a report quotes.
 constexpr std::size_t kQuoted = 110;
@@ -389,26 +390,21 @@ std::string cleaned_reason(llvm::StringRef text) {
     return first == std::string::npos ? "(no reason given)" : joined.substr(first);
 }
 
-bool is_comment_line(llvm::StringRef line) {
-    const llvm::StringRef trimmed = line.ltrim(" \t");
-    return trimmed.starts_with("//") || trimmed.starts_with("/*") || trimmed.starts_with("*");
-}
-
 // Where the marker is, in the contiguous comment lines that end just before
 // `begin`, a line's first offset.
-std::optional<std::size_t> marker_above(llvm::StringRef buffer, std::size_t begin) {
+std::optional<std::size_t> marker_above(llvm::StringRef buffer, std::size_t begin, llvm::StringRef marker) {
     if (begin == 0)
         return std::nullopt;
     const std::size_t     previous = buffer.rfind('\n', begin - 1) + 1;
     const llvm::StringRef line     = buffer.slice(previous, begin - 1);
     if (!is_comment_line(line))
         return std::nullopt;
-    if (const std::size_t at = line.find(kMarker); at != llvm::StringRef::npos)
+    if (const std::size_t at = line.find(marker); at != llvm::StringRef::npos)
         return previous + at;
-    return marker_above(buffer, previous);
+    return marker_above(buffer, previous, marker);
 }
 
-std::string reason_at(const clang::SourceManager& sm, clang::SourceLocation site) {
+std::string reason_at(const clang::SourceManager& sm, clang::SourceLocation site, llvm::StringRef marker) {
     const auto [file, offset]    = sm.getDecomposedLoc(site);
     bool                  broken = false;
     const llvm::StringRef buffer = sm.getBufferData(file, &broken);
@@ -417,10 +413,10 @@ std::string reason_at(const clang::SourceManager& sm, clang::SourceLocation site
     const std::size_t line_begin = buffer.rfind('\n', offset) + 1;
     const std::size_t found_end  = buffer.find('\n', offset);
     const std::size_t line_end   = found_end == llvm::StringRef::npos ? buffer.size() : found_end;
-    if (const std::size_t at = buffer.slice(line_begin, line_end).find(kMarker); at != llvm::StringRef::npos)
-        return cleaned_reason(buffer.slice(line_begin + at + kMarker.size(), line_end));
-    if (const auto at = marker_above(buffer, line_begin))
-        return cleaned_reason(buffer.slice(*at + kMarker.size(), line_begin));
+    if (const std::size_t at = buffer.slice(line_begin, line_end).find(marker); at != llvm::StringRef::npos)
+        return cleaned_reason(buffer.slice(line_begin + at + marker.size(), line_end));
+    if (const auto at = marker_above(buffer, line_begin, marker))
+        return cleaned_reason(buffer.slice(*at + marker.size(), line_begin));
     return "(unmarked)";
 }
 
@@ -475,11 +471,14 @@ std::string index_kind(clang::ASTContext& context, const clang::ValueDecl* varia
     return !holders.empty() && holders[0].get<clang::ForStmt>() != nullptr ? "for index" : "local";
 }
 
-} // namespace
-
 class CensusCheck : public clang::tidy::ClangTidyCheck {
   public:
-    using clang::tidy::ClangTidyCheck::ClangTidyCheck;
+    CensusCheck(llvm::StringRef name, clang::tidy::ClangTidyContext* context)
+        : clang::tidy::ClangTidyCheck(name, context), d_marker(Options.get("Marker", "substrate generic algorithm")) {}
+
+    void storeOptions(clang::tidy::ClangTidyOptions::OptionMap& options) override {
+        Options.store(options, "Marker", d_marker);
+    }
 
     void registerMatchers(clang::ast_matchers::MatchFinder* finder) override {
         using namespace clang::ast_matchers;
@@ -528,6 +527,8 @@ class CensusCheck : public clang::tidy::ClangTidyCheck {
     }
 
   private:
+    std::string d_marker;
+
     void report(const clang::ASTContext& context, clang::SourceLocation at, const std::string& message) {
         const clang::SourceLocation site = context.getSourceManager().getExpansionLoc(at);
         if (site.isValid())
@@ -617,18 +618,13 @@ class CensusCheck : public clang::tidy::ClangTidyCheck {
                std::format("census loop: function={}; kind={}; reason={}",
                            function_of(context, loop),
                            loop_kind(&loop),
-                           reason_at(sm, site)));
+                           reason_at(sm, site, d_marker)));
     }
 };
 
-class CensusModule : public clang::tidy::ClangTidyModule {
-  public:
-    void addCheckFactories(clang::tidy::ClangTidyCheckFactories& factories) override {
-        factories.registerCheck<CensusCheck>("specgen-census");
-    }
-};
+} // namespace
+} // namespace smd::algorithms_check
 
-static clang::tidy::ClangTidyModuleRegistry::Add<CensusModule>
-    specgen_census_registration("specgen-census-module", "beman.specgen loop-expression census (report only)");
-
-} // namespace beman::specgen::tidy
+void smd::algorithms_check::register_census(clang::tidy::ClangTidyCheckFactories& factories, llvm::StringRef name) {
+    factories.registerCheck<CensusCheck>(name);
+}

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# tools/tidy/census-report.py                                     -*-Python-*-
+# tools/census-report.py                                          -*-Python-*-
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """Write docs/plans/loop-expression-census.md from the census reports.
 
 The `census` build target (tools/tidy/style-gates.cmake) runs the report-only
-`specgen-census` clang-tidy check over every translation unit in the style
+`algorithms-census` clang-tidy check over every translation unit in the style
 gates' scope and keeps what each run printed. This script reads those files,
 keeps one row per site (a header is seen by every translation unit that
 includes it, and a template by each of its instantiations), gives each row a
@@ -26,7 +26,7 @@ import sys
 
 SITE = re.compile(
     r"^(?P<file>/[^:]+):(?P<line>\d+):(?P<column>\d+): warning: "
-    r"census (?P<kind>[a-z-]+): (?P<fields>.*) \[specgen-census\]$"
+    r"census (?P<kind>[a-z-]+): (?P<fields>.*) \[algorithms-census\]$"
 )
 
 KINDS = ["iota", "for-each", "neighbour", "loop"]

@@ -1,4 +1,4 @@
-# tools/tidy/census-run.cmake                                       -*-CMake-*-
+# cmake/census-run.cmake                                         -*-cmake-*-
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #
 # Runs one clang-tidy for the loop-expression census

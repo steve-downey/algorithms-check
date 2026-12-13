@@ -1,4 +1,4 @@
-# tools/tidy/style-gates.cmake                                      -*-CMake-*-
+# cmake/style-gates.cmake                                        -*-cmake-*-
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #
 # The clang-tidy style gates as build edges (docs/plans/no-raw-loops-tidy-plugin.md,
