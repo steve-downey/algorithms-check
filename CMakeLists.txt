@@ -87,17 +87,20 @@ elseif(Clang_FOUND)
         RESULT_VARIABLE _tidy_status
         OUTPUT_STRIP_TRAILING_WHITESPACE
     )
-    string(REGEX REPLACE "\n.*" "" _tidy_version "${_tidy_version}")
+    # The version may be on any line: a release build opens with
+    # "LLVM (http://llvm.org/):" and a distribution's with its own name.
+    string(REGEX REPLACE "[ \n]+" " " _tidy_said "${_tidy_version}")
     if(
         NOT _tidy_status EQUAL 0
         OR NOT _tidy_version MATCHES "version ${LLVM_VERSION_MAJOR}\\."
     )
         list(
             APPEND _algorithms_check_missing
-            "clang-tidy ${LLVM_VERSION_MAJOR}: ${ALGORITHMS_CHECK_CLANG_TIDY} says ${_tidy_version}"
+            "clang-tidy ${LLVM_VERSION_MAJOR}: ${ALGORITHMS_CHECK_CLANG_TIDY} says ${_tidy_said}"
         )
     endif()
     unset(_tidy_version)
+    unset(_tidy_said)
     unset(_tidy_status)
 endif()
 
