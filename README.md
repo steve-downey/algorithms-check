@@ -127,4 +127,3 @@ Each probe under `tests/probes/` is a freestanding source with the findings it m
 
 The checks build and pass their probes, and the package runs them over a project.
 specgen still uses its own copy; moving it onto this package is next.
-The census report's text still describes specgen's loop-expression review.
