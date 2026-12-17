@@ -57,7 +57,8 @@ The checks are a clang-tidy plugin, and a plugin loads only into the clang-tidy 
 They are built against LLVM 23.1, and need its CMake package and the clang-tidy headers from clang-tools-extra.
 
 ```sh
-make                                  # configure, build, run the probes
+make                                  # configure, build, check, run the tests
+make style                            # the checks over the plugin's own sources
 make TOOLCHAIN=clang-23               # the same, built by Clang 23
 make CLANG_TIDY=/opt/llvm23/bin/clang-tidy
 ```
@@ -121,10 +122,11 @@ Two cache variables change how it is taken:
 
 Each probe under `tests/probes/` is a freestanding source with the findings it must produce beside it, compared byte for byte; a probe with a `.config` runs under the options that file sets.
 `algorithms-check.loads` proves the plugin loads and registers.
+`style.no-raw-loops`, `style.no-raw-switch` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
 `algorithms-check.fixture` takes `tests/fixture/` the way a project would: the gates must pass on it clean, and fail on exactly the findings planted in `dirty.cpp` when it is configured with `FIXTURE_DIRTY`.
 
 ## Status
 
 The checks build and pass their probes, and the package runs them over a project.
-specgen still uses its own copy; moving it onto this package is next.
+specgen takes it as a subtree at `vendor/algorithms-check`, and the plugin checks its own sources.
 The census report's text still describes specgen's loop-expression review.

@@ -483,7 +483,10 @@ function(
     out
 )
     cmake_path(IS_PREFIX root "${path}" NORMALIZE _under_root)
-    cmake_path(IS_PREFIX skip "${path}" NORMALIZE _skipped)
+    set(_skipped FALSE)
+    if(skip)
+        cmake_path(IS_PREFIX skip "${path}" NORMALIZE _skipped)
+    endif()
     set(${out} FALSE PARENT_SCOPE)
     if(NOT _under_root OR _skipped OR path MATCHES "/_deps/")
         return()
