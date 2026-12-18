@@ -29,6 +29,17 @@ A `switch` whose condition is an enumeration is a finding unless it carries the 
 An exhaustive table or match over the enumerators makes a missing enumerator a compile error; `-Wswitch` makes it a warning that a `default:` silences.
 A `switch` over an integer or a character is not an enumeration's and is not reported.
 
+**`algorithms-no-raw-link-walk`.**
+A loop that follows a link from node to node until it reaches null is a finding, marked or not, unless its marker's kind is `implements`:
+
+```cpp
+for (const Decl* d = first; d != nullptr; d = d->getParent()) // a finding
+```
+
+The loop's condition tests a pointer against null, alone or under `&&`, and the loop assigns that pointer a node reached from itself: `p->next`, `p->getParent()`, `parent(p)`, `std::invoke(next, p)`, or one of those through a cast.
+The chain is a range of its nodes, written once as a primitive whose own loop is marked `implements <name>`, and each walk asks its question with a named algorithm over that range.
+Stepping by arithmetic or through another standard-library call is a cursor, and is left to `algorithms-no-raw-loops`.
+
 **`algorithms-census`.**
 Not a gate: a report of every loop with its marker's reason, every `std::views::iota`, every `for_each` and the variables its lambda writes, and every subscript at a constant offset from an index.
 `tools/census-report.py` turns what it prints into a table.
@@ -42,6 +53,9 @@ Not a gate: a report of every loop with its marker's reason, every `std::views::
 | | `ImplementsKind` | `implements`, the kind that must name what the loop implements |
 | `algorithms-no-raw-switch` | `Marker` | `enumeration eliminator` |
 | | `Suggestion` | `use an exhaustive table or match over the enumerators so that a missing enumerator is a compile error` |
+| `algorithms-no-raw-link-walk` | `Marker` | `substrate generic algorithm` |
+| | `ImplementsKind` | `implements`, the kind that exempts the primitive's own loop |
+| | `Suggestion` | `make the chain a range of its nodes, written once, and ask the question with a named algorithm over that range` |
 | `algorithms-census` | `Marker` | `substrate generic algorithm` |
 
 A project sets them in its `.clang-tidy`:
