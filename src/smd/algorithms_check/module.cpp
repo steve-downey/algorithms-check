@@ -19,6 +19,7 @@
 #include <smd/algorithms_check/no_raw_loops.hpp>
 #include <smd/algorithms_check/no_raw_switch.hpp>
 #include <smd/algorithms_check/no_stream_formatting.hpp>
+#include <smd/algorithms_check/no_type_dispatch.hpp>
 
 #include "clang-tidy/ClangTidyModule.h"
 
@@ -38,6 +39,7 @@ void smd::algorithms_check::AlgorithmsCheckModule::addCheckFactories(clang::tidy
     factories.registerCheck<NoRawSwitchCheck>("algorithms-no-raw-switch");
     factories.registerCheck<NoRawLinkWalkCheck>("algorithms-no-raw-link-walk");
     factories.registerCheck<NoStreamFormattingCheck>("algorithms-no-stream-formatting");
+    factories.registerCheck<NoTypeDispatchCheck>("algorithms-no-type-dispatch");
     register_census(factories, "algorithms-census");
 }
 
