@@ -15,6 +15,7 @@
 // 24, so only ClangTidyModule.h is included.
 
 #include <smd/algorithms_check/census.hpp>
+#include <smd/algorithms_check/no_index_only_iota.hpp>
 #include <smd/algorithms_check/no_raw_link_walk.hpp>
 #include <smd/algorithms_check/no_raw_loops.hpp>
 #include <smd/algorithms_check/no_raw_switch.hpp>
@@ -40,6 +41,7 @@ void smd::algorithms_check::AlgorithmsCheckModule::addCheckFactories(clang::tidy
     factories.registerCheck<NoRawLinkWalkCheck>("algorithms-no-raw-link-walk");
     factories.registerCheck<NoStreamFormattingCheck>("algorithms-no-stream-formatting");
     factories.registerCheck<NoTypeDispatchCheck>("algorithms-no-type-dispatch");
+    factories.registerCheck<NoIndexOnlyIotaCheck>("algorithms-no-index-only-iota");
     register_census(factories, "algorithms-census");
 }
 

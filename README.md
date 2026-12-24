@@ -66,6 +66,16 @@ std::visit([](const auto& x) {
 
 A chain is reported once, at its first `if`.
 An `if constexpr` on an enclosing template's parameter is not dispatch over the alternatives, and is not reported.
+**`algorithms-no-index-only-iota`.**
+A range of indices whose every index is used only to read an element, and is then dropped, is the range of those elements in disguise:
+
+```cpp
+std::views::iota(0uz, xs.size()) | std::views::transform([&](std::size_t i) { return f(xs[i]); }) // a finding
+xs | std::views::transform(f)                                                                     // the same
+```
+
+So `std::views::iota` piped into or handed to `std::views::transform`, or handed to `std::ranges::for_each`, is a finding when the lambda's one integer parameter is used only as a plain subscript that is read, unless the line carries the marker `// substrate generic algorithm: <kind> <reason>`.
+An index that is kept (a filter or a search over indices yields indices), written through, offset by a constant, or used in any other way is the result or a position in its own right, and is not reported.
 
 **`algorithms-census`.**
 Not a gate: a report of every loop with its marker's reason, every `std::views::iota`, every `for_each` and the variables its lambda writes, and every subscript at a constant offset from an index.
@@ -90,6 +100,8 @@ Not a gate: a report of every loop with its marker's reason, every `std::views::
 | `algorithms-no-type-dispatch` | `Marker` | `type dispatch` |
 | | `Suggestion` | `write the visitor as an overload set, one case per alternative, so that a missing alternative is a compile error` |
 | | `VisitFunctions` | `::std::visit`; the `;`-separated functions that visit (`std::variant::visit` is always included) |
+| `algorithms-no-index-only-iota` | `Marker` | `substrate generic algorithm` |
+| | `Suggestion` | `transform or walk the elements themselves, zipping the ranges if there are several, and drop the index` |
 | `algorithms-census` | `Marker` | `substrate generic algorithm` |
 
 A project sets them in its `.clang-tidy`:
@@ -170,9 +182,7 @@ Two cache variables change how it is taken:
 
 Each probe under `tests/probes/` is a freestanding source with the findings it must produce beside it, compared byte for byte; a probe with a `.config` runs under the options that file sets.
 `algorithms-check.loads` proves the plugin loads and registers.
-`style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk`, `style.no-stream-formatting`, `style.no-type-dispatch` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
-`style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk`, `style.no-stream-formatting` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
-`style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk`, `style.no-type-dispatch` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
+`style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk`, `style.no-stream-formatting`, `style.no-type-dispatch`, `style.no-index-only-iota` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
 `algorithms-check.fixture` takes `tests/fixture/` the way a project would: the gates must pass on it clean, and fail on exactly the findings planted in `dirty.cpp` when it is configured with `FIXTURE_DIRTY`.
 
 ## Status

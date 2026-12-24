@@ -231,6 +231,7 @@ if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
             no-raw-link-walk=algorithms-no-raw-link-walk
             no-stream-formatting=algorithms-no-stream-formatting
             no-type-dispatch=algorithms-no-type-dispatch
+            no-index-only-iota=algorithms-no-index-only-iota
             include-cleaner=misc-include-cleaner
         TESTS
     )
