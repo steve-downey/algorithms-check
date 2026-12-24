@@ -228,6 +228,7 @@ if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
         CHECKS
             no-raw-loops=algorithms-no-raw-loops
             no-raw-switch=algorithms-no-raw-switch
+            no-raw-link-walk=algorithms-no-raw-link-walk
             include-cleaner=misc-include-cleaner
         TESTS
     )
