@@ -86,6 +86,17 @@ std::views::iota(0uz, xs.size() - 1) | std::views::filter([&](std::size_t i) { r
 So in a lambda fed from an iota (handed to a call that is also handed a range headed by one, or piped onto such a range), a subscript that is read at an integer parameter plus or minus a literal is a finding unless its line carries the marker `// substrate generic algorithm: <kind> <reason>`.
 `std::views::adjacent`, `pairwise`, `slide` and `chunk_by` walk the elements with their neighbours.
 A write through such a subscript is a scatter and is not reported; nor is a neighbour read indexed by a loop's own variable, which the loop's marker covers, or by anything not from an iota.
+**`algorithms-no-raw-for-each`.**
+A `for_each` whose lambda returns nothing and captures by reference does its work by writing through the capture: a loop with the loop's name taken off.
+So `std::ranges::for_each` or `std::for_each` handed such a lambda, written in the call or held in a variable the call names, is a finding unless it carries the loop marker, and the marker's reason opens with its kind, as a loop's does:
+
+```cpp
+std::ranges::for_each(xs, [&](int x) { total += x; }); // a finding: a fold
+```
+
+Capturing `this` counts as capturing by reference.
+A lambda that returns a value, or captures only by copy, is not reported.
+The options are read the same way as `algorithms-no-raw-loops` reads its own, so a project sets them once for both.
 
 **`algorithms-census`.**
 Not a gate: a report of every loop with its marker's reason, every `std::views::iota`, every `for_each` and the variables its lambda writes, and every subscript at a constant offset from an index.
@@ -114,6 +125,7 @@ Not a gate: a report of every loop with its marker's reason, every `std::views::
 | | `Suggestion` | `transform or walk the elements themselves, zipping the ranges if there are several, and drop the index` |
 | `algorithms-no-neighbour-read` | `Marker` | `substrate generic algorithm` |
 | | `Suggestion` | `walk the elements with their neighbours (adjacent, pairwise, slide or chunk_by) and drop the index` |
+| `algorithms-no-raw-for-each` | `Marker`, `Kinds`, `ImplementsKind` | as for `algorithms-no-raw-loops` |
 | `algorithms-census` | `Marker` | `substrate generic algorithm` |
 
 A project sets them in its `.clang-tidy`:
@@ -194,11 +206,7 @@ Two cache variables change how it is taken:
 
 Each probe under `tests/probes/` is a freestanding source with the findings it must produce beside it, compared byte for byte; a probe with a `.config` runs under the options that file sets.
 `algorithms-check.loads` proves the plugin loads and registers.
-`style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk`, `style.no-stream-formatting`, `style.no-type-dispatch`, `style.no-index-only-iota`, `style.no-neighbour-read` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
-`style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk`, `style.no-stream-formatting` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
-`style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk`, `style.no-type-dispatch` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
-`style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk`, `style.no-index-only-iota` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
-`style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk`, `style.no-neighbour-read` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
+`style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk`, `style.no-stream-formatting`, `style.no-type-dispatch`, `style.no-index-only-iota`, `style.no-neighbour-read`, `style.no-raw-for-each` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
 `algorithms-check.fixture` takes `tests/fixture/` the way a project would: the gates must pass on it clean, and fail on exactly the findings planted in `dirty.cpp` when it is configured with `FIXTURE_DIRTY`.
 
 ## Status
