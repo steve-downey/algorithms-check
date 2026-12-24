@@ -41,6 +41,18 @@ The loop's condition tests a pointer against null, alone or under `&&`, and the 
 The chain is a range of its nodes, written once as a primitive whose own loop is marked `implements <name>`, and each walk asks its question with a named algorithm over that range.
 Stepping by arithmetic or through another standard-library call is a cursor, and is left to `algorithms-no-raw-loops`.
 
+**`algorithms-no-stream-formatting`.**
+A stream moves bytes that are already built, and formatting a value is `std::format`'s job.
+So an insertion into a `std::basic_ostream` is a finding unless its operand is text (a string, a string view, a character, an array of or pointer to characters) or a stream buffer, the way a file is copied whole, or the line carries the marker `// stream formatting: <reason>`:
+
+```cpp
+out << document;       // fine: the text is built
+out << "count: " << n; // a finding: the stream formats n
+```
+
+Numbers, a type's own `operator<<` and manipulators such as `std::endl` are all formatting.
+In a template body, an operand whose type depends on a template parameter may yet be text, and is not reported.
+
 **`algorithms-census`.**
 Not a gate: a report of every loop with its marker's reason, every `std::views::iota`, every `for_each` and the variables its lambda writes, and every subscript at a constant offset from an index.
 `tools/census-report.py` turns what it prints into a table.
@@ -59,6 +71,8 @@ Not a gate: a report of every loop with its marker's reason, every `std::views::
 | `algorithms-no-raw-link-walk` | `Marker` | `substrate generic algorithm` |
 | | `ImplementsKind` | `implements`, the kind that exempts the primitive's own loop |
 | | `Suggestion` | `make the chain a range of its nodes, written once, and ask the question with a named algorithm over that range` |
+| `algorithms-no-stream-formatting` | `Marker` | `stream formatting` |
+| | `Suggestion` | `build the text with std::format and write it whole, or print it with std::print` |
 | `algorithms-census` | `Marker` | `substrate generic algorithm` |
 
 A project sets them in its `.clang-tidy`:
@@ -139,7 +153,7 @@ Two cache variables change how it is taken:
 
 Each probe under `tests/probes/` is a freestanding source with the findings it must produce beside it, compared byte for byte; a probe with a `.config` runs under the options that file sets.
 `algorithms-check.loads` proves the plugin loads and registers.
-`style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
+`style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk`, `style.no-stream-formatting` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
 `algorithms-check.fixture` takes `tests/fixture/` the way a project would: the gates must pass on it clean, and fail on exactly the findings planted in `dirty.cpp` when it is configured with `FIXTURE_DIRTY`.
 
 ## Status
