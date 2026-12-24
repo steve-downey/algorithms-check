@@ -22,6 +22,7 @@ for (std::size_t begin = line_begin; begin > 0;) { // substrate generic algorith
 ```
 
 The marker's reason opens with the kind of loop it is: `implements <name>` (the loop is the body of a named algorithm), `scatter`, `effect walk`, `tree walk`, `cursor scan` or `awaiting rewrite`.
+An unmarked loop that returns an error value (by default a `std::unexpected`) from its own function, and not from a lambda inside it, stops at its first error, and its finding gives the advice for that case: a fold that stops at the first error.
 A loop in a template is reported once, where it is written, and a loop a macro produces is reported at the macro's use.
 
 **`algorithms-no-raw-switch`.**
@@ -51,6 +52,8 @@ Not a gate: a report of every loop with its marker's reason, every `std::views::
 | `algorithms-no-raw-loops` | `Marker` | `substrate generic algorithm` |
 | | `Kinds` | `implements;scatter;effect walk;tree walk;cursor scan;awaiting rewrite`; empty means a marker needs no kind |
 | | `ImplementsKind` | `implements`, the kind that must name what the loop implements |
+| | `ErrorTypes` | `::std::unexpected`; the `;`-separated class templates whose values are errors |
+| | `ShortCircuitSuggestion` | `fold over the sequence with a fold that stops at the first error` |
 | `algorithms-no-raw-switch` | `Marker` | `enumeration eliminator` |
 | | `Suggestion` | `use an exhaustive table or match over the enumerators so that a missing enumerator is a compile error` |
 | `algorithms-no-raw-link-walk` | `Marker` | `substrate generic algorithm` |
