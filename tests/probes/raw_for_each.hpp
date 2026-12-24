@@ -3,11 +3,13 @@
 // returns nothing is a loop; other for_each calls are not.
 namespace std {
 namespace ranges {
+struct identity {};
 struct for_each_fn {
-    template <class R, class F>
-    void operator()(R&&, F) const {}
-    template <class I, class S, class F>
-    void operator()(I, S, F) const {}
+    template <class R, class F, class P = identity>
+        requires(!__is_pointer(F))
+    void operator()(R&&, F, P = {}) const {}
+    template <class I, class S, class F, class P = identity>
+    void operator()(I, S, F, P = {}) const {}
 };
 inline constexpr for_each_fn for_each;
 } // namespace ranges
@@ -32,6 +34,12 @@ int sum(const int (&xs)[4]) {
 int sum_iterators(const int (&xs)[4]) {
     int total = 0;
     std::for_each(xs, xs + 4, [&total](int x) { total += x; });
+    return total;
+}
+
+int sum_range_iterators(const int (&xs)[4]) {
+    int total = 0;
+    std::ranges::for_each(xs, xs + 4, [&](int x) { total += x; });
     return total;
 }
 

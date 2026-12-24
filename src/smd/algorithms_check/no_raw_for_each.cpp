@@ -61,13 +61,13 @@ void smd::algorithms_check::NoRawForEachCheck::registerMatchers(clang::ast_match
         lambdaExpr().bind("lambda"), named_lambda, cxxConstructExpr(hasArgument(0, ignoringImplicit(named_lambda)))));
     const auto written_once = unless(isInTemplateInstantiation());
     // std::ranges::for_each is an object, called through its operator();
-    // its callable follows the range, or the iterator and sentinel.
+    // its callable follows the range, or the iterator and sentinel, and a
+    // defaulted projection may follow the callable.
     finder->addMatcher(
         cxxOperatorCallExpr(
             written_once,
             hasArgument(0, ignoringParenImpCasts(declRefExpr(to(varDecl(hasName("::std::ranges::for_each")))))),
-            anyOf(allOf(argumentCountIs(3), hasArgument(2, lambda)),
-                  allOf(argumentCountIs(4), hasArgument(3, lambda))))
+            anyOf(hasArgument(2, lambda), hasArgument(3, lambda)))
             .bind("call"),
         this);
     finder->addMatcher(callExpr(written_once,
