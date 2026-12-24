@@ -29,9 +29,10 @@ struct filter_fn {
         return {};
     }
 };
+struct identity {};
 struct for_each_fn {
-    template <class R, class F>
-    void operator()(R, F) const {}
+    template <class R, class F, class P = identity>
+    void operator()(R, F, P = {}) const {}
 };
 inline int operator|(iota_view, transform_closure) { return 0; }
 inline constexpr for_each_fn for_each;

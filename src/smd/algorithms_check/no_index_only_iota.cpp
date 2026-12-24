@@ -130,7 +130,7 @@ void smd::algorithms_check::NoIndexOnlyIotaCheck::registerMatchers(clang::ast_ma
         this);
     // ranges::for_each(iota(...), f)
     finder->addMatcher(cxxOperatorCallExpr(written_once,
-                                           argumentCountIs(3),
+                                           // a defaulted projection may follow the lambda
                                            hasArgument(0, object("::std::ranges::for_each")),
                                            hasArgument(1, iota),
                                            hasArgument(2, lambda)),
