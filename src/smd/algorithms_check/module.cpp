@@ -17,6 +17,7 @@
 #include <smd/algorithms_check/census.hpp>
 #include <smd/algorithms_check/no_index_only_iota.hpp>
 #include <smd/algorithms_check/no_neighbour_read.hpp>
+#include <smd/algorithms_check/no_raw_for_each.hpp>
 #include <smd/algorithms_check/no_raw_link_walk.hpp>
 #include <smd/algorithms_check/no_raw_loops.hpp>
 #include <smd/algorithms_check/no_raw_switch.hpp>
@@ -44,6 +45,7 @@ void smd::algorithms_check::AlgorithmsCheckModule::addCheckFactories(clang::tidy
     factories.registerCheck<NoTypeDispatchCheck>("algorithms-no-type-dispatch");
     factories.registerCheck<NoIndexOnlyIotaCheck>("algorithms-no-index-only-iota");
     factories.registerCheck<NoNeighbourReadCheck>("algorithms-no-neighbour-read");
+    factories.registerCheck<NoRawForEachCheck>("algorithms-no-raw-for-each");
     register_census(factories, "algorithms-census");
 }
 
