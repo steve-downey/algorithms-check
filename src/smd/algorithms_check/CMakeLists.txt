@@ -15,6 +15,7 @@ target_sources(
         marker.cpp
         module.cpp
         no_index_only_iota.cpp
+        no_neighbour_read.cpp
         no_raw_link_walk.cpp
         no_raw_loops.cpp
         no_raw_switch.cpp
@@ -28,6 +29,7 @@ target_sources(
                 census.hpp
                 marker.hpp
                 no_index_only_iota.hpp
+                no_neighbour_read.hpp
                 no_raw_link_walk.hpp
                 no_raw_loops.hpp
                 no_raw_switch.hpp

@@ -232,6 +232,7 @@ if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
             no-stream-formatting=algorithms-no-stream-formatting
             no-type-dispatch=algorithms-no-type-dispatch
             no-index-only-iota=algorithms-no-index-only-iota
+            no-neighbour-read=algorithms-no-neighbour-read
             include-cleaner=misc-include-cleaner
         TESTS
     )
