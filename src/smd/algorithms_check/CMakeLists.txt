@@ -18,6 +18,7 @@ target_sources(
         no_raw_loops.cpp
         no_raw_switch.cpp
         no_stream_formatting.cpp
+        no_type_dispatch.cpp
     PRIVATE
         FILE_SET algorithms_check_headers
             TYPE HEADERS
@@ -29,6 +30,7 @@ target_sources(
                 no_raw_loops.hpp
                 no_raw_switch.hpp
                 no_stream_formatting.hpp
+                no_type_dispatch.hpp
 )
 
 target_compile_features(algorithms_check PRIVATE cxx_std_23)
