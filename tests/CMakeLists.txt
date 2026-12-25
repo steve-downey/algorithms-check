@@ -42,6 +42,8 @@ set(loop_probes
     template_twice
     loop_options
     loop_no_kinds
+    stop_on_error
+    stop_on_error_options
 )
 set(switch_probes enum_switch marked_switch scalar_switch switch_options)
 set(census_probes census)
