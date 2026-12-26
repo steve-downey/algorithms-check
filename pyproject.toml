@@ -8,7 +8,7 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-  "cmake==4.3.4",
+  "cmake==4.5.1",
   "ninja>=1.13",
   "pre-commit>=4.6.0",
 ]
