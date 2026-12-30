@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+name: Makefile Workflow Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 15 * * *'
+permissions:
+  contents: read
+
+jobs:
+  # The Makefile end to end, in the container ci.yml uses: its Ninja
+  # Multi-Config tree and its toolchain files, which ci.yml's own configure
+  # does not go through. The container's GCC 16 is its system compiler, so
+  # TOOLCHAIN is empty.
+  test_matrix:
+    name: Test System Compiler with Makefile
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/bemanproject/infra-containers-gcc:16
+    env:
+      TOOLCHAIN: ""
+      CLANG_TIDY: /opt/llvm23/bin/clang-tidy
+      CMAKE_ARGS: -DClang_DIR=/opt/llvm23/lib/cmake/clang
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install LLVM/Clang 23 (dev)
+        uses: ./.github/actions/install-llvm
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          # Install a specific version of uv.
+          version: "0.11.6"
+
+      - name: Install system tools
+        run: |
+          apt-get update
+          apt-get -y install ccache jq make
+
+      - name: Configure Environment
+        run: make venv
+
+      - name: Test
+        run: make test
+
+      - name: Generate Coverage Files
+        run: make coverage
