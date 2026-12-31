@@ -144,8 +144,18 @@ They are built against LLVM 23.1, and need its CMake package and the clang-tidy 
 make                                  # configure, build, check, run the tests
 make style                            # the checks over the plugin's own sources
 make TOOLCHAIN=clang-23               # the same, built by Clang 23
+make TOOLCHAIN=                       # the same, built by the system's c++
+make CONFIG=Debug                     # another configuration, in the same build tree
 make CLANG_TIDY=/opt/llvm23/bin/clang-tidy
+make coverage                         # the tests under gcov, and an HTML report
+make lint                             # every pre-commit hook over the tree
+make reconf                           # delete the build tree and configure it again
+make help                             # every target
 ```
+
+The build tree is `.build/build-<toolchain>`, configured for all of `RelWithDebInfo` (the default), `Debug`, `Asan`, `Tsan` and `Gcov`; `CMAKE_ARGS` passes anything else to configure.
+The build needs `uv`, which installs CMake, Ninja and the lint tools into `.venv`, and `ccache`.
+The plugin itself is never sanitized, since the clang-tidy that loads it has no sanitizer runtime.
 
 `TOOLCHAIN` names a file in `etc/`; `CLANG_TIDY` names the clang-tidy that loads the plugin, by default `clang-tidy-23`, and configure fails if its major is not the plugin's.
 A plugin built by a newer GCC than the one that built clang-tidy needs that GCC's `libstdc++` at load time; the tests put it on the loader's path themselves.
@@ -153,7 +163,7 @@ A plugin built by a newer GCC than the one that built clang-tidy needs that GCC'
 To run a check by hand:
 
 ```sh
-clang-tidy --load .build/build-gcc-16/src/smd/algorithms_check/libalgorithms_check.so \
+clang-tidy --load .build/build-gcc-16/src/smd/algorithms_check/RelWithDebInfo/libalgorithms_check.so \
   '--checks=-*,algorithms-no-raw-loops' file.cpp -- -std=c++23
 ```
 
@@ -211,6 +221,20 @@ Each probe under `tests/probes/` is a freestanding source with the findings it m
 `algorithms-check.loads` proves the plugin loads and registers.
 `style.no-raw-loops`, `style.no-raw-switch`, `style.no-raw-link-walk`, `style.no-stream-formatting`, `style.no-type-dispatch`, `style.no-index-only-iota`, `style.no-neighbour-read`, `style.no-raw-for-each` and `style.include-cleaner` hold the plugin's own sources to the checks, through the same gates a project calls; a project that takes the package leaves those sources out of its own scope.
 `algorithms-check.fixture` takes `tests/fixture/` the way a project would: the gates must pass on it clean, and fail on exactly the findings planted in `dirty.cpp` when it is configured with `FIXTURE_DIRTY`.
+
+## Infrastructure
+
+The Makefile, the toolchain files, the Python tool environment, the lint hooks and part of the CI come from the [Copier](https://copier.readthedocs.io/) template in [steve-downey/example](https://github.com/steve-downey/example), and `.copier-answers.yml` records the version.
+`make copier-update` merges in what the template has changed since.
+
+What the template has for a library is left out, because this is a plugin that nothing links to: the sample library and its GoogleTest suite, the install test, the vcpkg manifest and presets, the vendored `infra/`, the Doxygen site, and the papers and presentation.
+These are this project's own, and an update should keep them:
+
+- `.github/actions/install-llvm`, which puts the pinned LLVM release in the CI container, and the `ci.yml` lanes that use it, in place of the template's `ci_tests.yml`.
+- `pre-commit-check.yml`, which runs on `pull_request` with a read-only token.
+- `dependabot.yml`, with its cooldown and the composite action's directory.
+- `.git-blame-ignore-revs`, which lists this repository's commits.
+- In the Makefile, `TOOLCHAIN` and `CONFIG` defaults, `CLANG_TIDY` and the `style` target.
 
 ## Status
 

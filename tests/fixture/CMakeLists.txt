@@ -8,6 +8,8 @@
 cmake_minimum_required(VERSION 3.28...4.3)
 project(fixture LANGUAGES C CXX)
 
+# No modules here either; see the package's own CMakeLists.txt.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_VERIFY_INTERFACE_HEADER_SETS ON)
 

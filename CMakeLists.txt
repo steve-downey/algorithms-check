@@ -12,6 +12,12 @@ project(
     LANGUAGES C CXX
 )
 
+# Nothing here is a module or imports one. With scanning on, CMake 4.5 also
+# makes a target for the standard library's own modules, from the manifest
+# the compiler names (libstdc++.modules.json), so a compiler installed with a
+# stale manifest fails the generate step over a file nothing here reads.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
 # Taken with add_subdirectory, the project builds the plugin and defines the
 # package's functions (cmake/algorithms-check.cmake) for its parent; its own
 # tests are built only when it is the top-level project.
@@ -19,6 +25,26 @@ if(PROJECT_IS_TOP_LEVEL)
     include(CTest)
     # The style gates read the compile database (cmake/scope.cmake).
     set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+    # Build traces under <build>/.trace. The callback reads CMake's index
+    # with jq.
+    find_program(ALGORITHMS_CHECK_JQ jq)
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.3 AND ALGORITHMS_CHECK_JQ)
+        cmake_instrumentation(
+            API_VERSION 1
+            DATA_VERSION 1
+            HOOKS
+                postGenerate
+                preBuild
+                postBuild
+                preCMakeBuild
+                postCMakeBuild
+                postCMakeInstall
+                postCTest
+            OPTIONS trace
+            CALLBACK ${CMAKE_SOURCE_DIR}/scripts/instrument.sh
+        )
+    endif()
 endif()
 
 # Whether a missing toolchain fails the configure. A project that would
@@ -236,5 +262,18 @@ if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
             no-raw-for-each=algorithms-no-raw-for-each
             include-cleaner=misc-include-cleaner
         TESTS
+    )
+endif()
+
+# Coverage
+if(PROJECT_IS_TOP_LEVEL)
+    configure_file("cmake/gcovr.cfg.in" gcovr.cfg @ONLY)
+
+    add_custom_target(
+        process_coverage
+        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+        COMMENT "Running gcovr to process coverage results"
+        COMMAND mkdir -p coverage
+        COMMAND gcovr --config gcovr.cfg .
     )
 endif()

@@ -1,0 +1,12 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v0.1-82-g979d5f3
+_src_path: https://github.com/steve-downey/example.git
+include_prefix: smd
+library_name: algorithms_check
+maintainer_email: sdowney@gmail.com
+maintainer_name: Steve Downey
+namespace: algorithms_check
+project_slug: algorithms-check
+project_title: algorithms-check
+sample_value: Steve
+test_framework: gtest

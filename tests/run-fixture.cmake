@@ -63,8 +63,16 @@ endif()
 if(TOOLCHAIN_FILE)
     list(APPEND _configure "-DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_FILE}")
 endif()
+# A multi-config generator is given the one configuration, so that every
+# build below, which names none, builds it.
+set(_ctest_config "")
 if(BUILD_TYPE)
-    list(APPEND _configure "-DCMAKE_BUILD_TYPE=${BUILD_TYPE}")
+    if(GENERATOR MATCHES "Multi-Config")
+        list(APPEND _configure "-DCMAKE_CONFIGURATION_TYPES=${BUILD_TYPE}")
+    else()
+        list(APPEND _configure "-DCMAKE_BUILD_TYPE=${BUILD_TYPE}")
+    endif()
+    set(_ctest_config -C "${BUILD_TYPE}")
 endif()
 if(DEFINED RUNTIME_DIR)
     list(APPEND _configure "-DALGORITHMS_CHECK_RUNTIME_DIR=${RUNTIME_DIR}")
@@ -143,6 +151,7 @@ _run(
     ${CMAKE_CTEST_COMMAND}
     --test-dir
     "${BINARY}"
+    ${_ctest_config}
     --output-on-failure
 )
 foreach(
