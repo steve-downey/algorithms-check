@@ -10,6 +10,11 @@
 # layout too. The symlinks into /usr/lib64 put both on the default linker and
 # loader paths.
 #
+# clang takes libstdc++ from a GCC it finds for itself, and it looks in /usr
+# first. The container can hold a distribution GCC there that has no C++
+# headers, with the GCC the lanes use in /usr/local, so config files beside
+# clang name the directory of the g++ on the PATH.
+#
 # The release tarball is about 2 GB and every lane needs it, so the downloaded
 # file is cached under a key naming the release: one fetch from the LLVM
 # project per version instead of one per lane per run. On a miss, curl fails
@@ -52,4 +57,7 @@ runs:
         ln -s /opt/llvm23/lib/libclang-cpp.so.23.1 /usr/lib64/libLLVM.so
         ln -s /opt/llvm23/bin/clang /usr/local/bin/clang
         ln -s /opt/llvm23/bin/clang++ /usr/local/bin/clang++
+        gcc_dir=$(dirname "$(g++ -print-libgcc-file-name)")
+        echo "--gcc-install-dir=$gcc_dir" > /opt/llvm23/bin/clang.cfg
+        cp /opt/llvm23/bin/clang.cfg /opt/llvm23/bin/clang++.cfg
         test -f /opt/llvm23/lib/cmake/clang/ClangConfig.cmake
