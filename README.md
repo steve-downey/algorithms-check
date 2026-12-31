@@ -233,7 +233,7 @@ These are this project's own, and an update should keep them:
 - `.github/actions/install-llvm`, which puts the pinned LLVM release in the CI container, and the `ci.yml` lanes that use it, in place of the template's `ci_tests.yml`.
 - `pre-commit-check.yml`, which runs on `pull_request` with a read-only token.
 - `dependabot.yml`, with its cooldown and the composite action's directory.
-- `.clang-format`, which the sources share with specgen.
+- `.git-blame-ignore-revs`, which lists this repository's commits.
 - In the Makefile, `TOOLCHAIN` and `CONFIG` defaults, `CLANG_TIDY` and the `style` target.
 
 ## Status
