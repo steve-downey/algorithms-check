@@ -17,7 +17,8 @@ auto unmarked(int n) -> int {
 // A kind the fixture's .clang-tidy does not allow.
 auto disallowed_kind(int n) -> int {
     int sum = 0;
-    for (int i = 0; i != n; ++i) { // substrate generic algorithm: tree walk, not one of the fixture's kinds
+    for (int i = 0; i != n; ++i) { // substrate generic algorithm: tree walk,
+                                   // not one of the fixture's kinds
         sum += i;
     }
     return sum;

@@ -12,14 +12,15 @@ namespace fixture {
 // verification TU.
 inline auto count_spaces(std::string_view text) -> std::size_t {
     std::size_t count = 0;
-    for (const char c : text) { // substrate generic algorithm: effect walk, the fixture's header loop
+    for (const char c : text) { // substrate generic algorithm: effect walk, the
+                                // fixture's header loop
         count += c == ' ' ? 1 : 0;
     }
     return count;
 }
 
 auto skip_digits(std::string_view text) -> std::size_t;
-auto total(const int* values, std::size_t size) -> int;
+auto total(const int *values, std::size_t size) -> int;
 
 } // namespace fixture
 

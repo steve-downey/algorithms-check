@@ -205,7 +205,7 @@ _require(
     "the kind one of 'effect walk' or 'cursor scan'"
     "the message names the fixture's kinds"
 )
-_require("dirty.cpp:27:5: error:" "the raw switch")
+_require("dirty.cpp:28:5: error:" "the raw switch")
 _require("[algorithms-no-raw-switch" "the switch check ran")
 _forbid("walk.test.cpp" "the test source is out of scope")
 _forbid("walk.cpp:" "the marked loops pass")

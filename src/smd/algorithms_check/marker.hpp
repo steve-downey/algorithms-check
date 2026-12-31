@@ -26,17 +26,17 @@ bool is_comment_line(llvm::StringRef line);
 // directly above it (the block form). A marker separated from its site by
 // code marks nothing. An unreadable buffer is reported as marked by an empty
 // line, since there is nothing to read and so nothing to report.
-std::optional<llvm::StringRef>
-marker_line(const clang::SourceManager& sm, clang::SourceLocation site, llvm::StringRef marker);
+std::optional<llvm::StringRef> marker_line(const clang::SourceManager &sm,
+                                           clang::SourceLocation site,
+                                           llvm::StringRef marker);
 
 // Whether the text after `marker` on `line` opens with one of `kinds`: `: `,
 // then the kind, ending at a word boundary. The kind `implements_kind` must
 // be followed by the name of what the loop implements. An empty line is an
 // unreadable buffer and passes, and so does any line when `kinds` is empty.
-bool reason_has_kind(llvm::StringRef                          line,
-                     llvm::StringRef                          marker,
-                     const llvm::SmallVector<std::string, 8>& kinds,
-                     llvm::StringRef                          implements_kind);
+bool reason_has_kind(llvm::StringRef line, llvm::StringRef marker,
+                     const llvm::SmallVector<std::string, 8> &kinds,
+                     llvm::StringRef implements_kind);
 
 // The entries of a `;`-separated option value, each trimmed, the empty ones
 // dropped.
@@ -44,7 +44,8 @@ llvm::SmallVector<std::string, 8> split_list(llvm::StringRef value);
 
 // The kinds as a message spells them: each quoted, `implements_kind` with
 // its `<name>`, the last joined by "or".
-std::string spelled_kinds(const llvm::SmallVector<std::string, 8>& kinds, llvm::StringRef implements_kind);
+std::string spelled_kinds(const llvm::SmallVector<std::string, 8> &kinds,
+                          llvm::StringRef implements_kind);
 
 } // namespace smd::algorithms_check
 

@@ -30,17 +30,20 @@ namespace smd::algorithms_check {
 //   ImplementsKind  the kind that names what the loop implements
 class NoRawForEachCheck : public clang::tidy::ClangTidyCheck {
   public:
-    NoRawForEachCheck(llvm::StringRef name, clang::tidy::ClangTidyContext* context);
+    NoRawForEachCheck(llvm::StringRef name,
+                      clang::tidy::ClangTidyContext *context);
 
-    void storeOptions(clang::tidy::ClangTidyOptions::OptionMap& options) override;
-    void registerMatchers(clang::ast_matchers::MatchFinder* finder) override;
-    void check(const clang::ast_matchers::MatchFinder::MatchResult& result) override;
+    void
+    storeOptions(clang::tidy::ClangTidyOptions::OptionMap &options) override;
+    void registerMatchers(clang::ast_matchers::MatchFinder *finder) override;
+    void
+    check(const clang::ast_matchers::MatchFinder::MatchResult &result) override;
 
   private:
-    std::string                       d_marker;
-    std::string                       d_kinds_option;
+    std::string d_marker;
+    std::string d_kinds_option;
     llvm::SmallVector<std::string, 8> d_kinds;
-    std::string                       d_implements_kind;
+    std::string d_implements_kind;
 };
 
 } // namespace smd::algorithms_check
