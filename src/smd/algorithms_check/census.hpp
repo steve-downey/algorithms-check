@@ -11,7 +11,8 @@ namespace smd::algorithms_check {
 
 // Register the report-only loop-expression census under `name`. The check
 // itself stays private to census.cpp; nothing but the module names it.
-void register_census(clang::tidy::ClangTidyCheckFactories& factories, llvm::StringRef name);
+void register_census(clang::tidy::ClangTidyCheckFactories &factories,
+                     llvm::StringRef name);
 
 } // namespace smd::algorithms_check
 

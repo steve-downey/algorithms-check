@@ -29,11 +29,14 @@ namespace smd::algorithms_check {
 //   Suggestion  what the finding asks for instead, as a clause
 class NoNeighbourReadCheck : public clang::tidy::ClangTidyCheck {
   public:
-    NoNeighbourReadCheck(llvm::StringRef name, clang::tidy::ClangTidyContext* context);
+    NoNeighbourReadCheck(llvm::StringRef name,
+                         clang::tidy::ClangTidyContext *context);
 
-    void storeOptions(clang::tidy::ClangTidyOptions::OptionMap& options) override;
-    void registerMatchers(clang::ast_matchers::MatchFinder* finder) override;
-    void check(const clang::ast_matchers::MatchFinder::MatchResult& result) override;
+    void
+    storeOptions(clang::tidy::ClangTidyOptions::OptionMap &options) override;
+    void registerMatchers(clang::ast_matchers::MatchFinder *finder) override;
+    void
+    check(const clang::ast_matchers::MatchFinder::MatchResult &result) override;
 
   private:
     std::string d_marker;

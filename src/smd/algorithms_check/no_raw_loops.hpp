@@ -39,20 +39,23 @@ namespace smd::algorithms_check {
 //                   the advice for a loop that stops at its first error
 class NoRawLoopsCheck : public clang::tidy::ClangTidyCheck {
   public:
-    NoRawLoopsCheck(llvm::StringRef name, clang::tidy::ClangTidyContext* context);
+    NoRawLoopsCheck(llvm::StringRef name,
+                    clang::tidy::ClangTidyContext *context);
 
-    void storeOptions(clang::tidy::ClangTidyOptions::OptionMap& options) override;
-    void registerMatchers(clang::ast_matchers::MatchFinder* finder) override;
-    void check(const clang::ast_matchers::MatchFinder::MatchResult& result) override;
+    void
+    storeOptions(clang::tidy::ClangTidyOptions::OptionMap &options) override;
+    void registerMatchers(clang::ast_matchers::MatchFinder *finder) override;
+    void
+    check(const clang::ast_matchers::MatchFinder::MatchResult &result) override;
 
   private:
-    std::string                       d_marker;
-    std::string                       d_kinds_option;
+    std::string d_marker;
+    std::string d_kinds_option;
     llvm::SmallVector<std::string, 8> d_kinds;
-    std::string                       d_implements_kind;
-    std::string                       d_error_types_option;
+    std::string d_implements_kind;
+    std::string d_error_types_option;
     llvm::SmallVector<std::string, 8> d_error_types;
-    std::string                       d_short_circuit_suggestion;
+    std::string d_short_circuit_suggestion;
 };
 
 } // namespace smd::algorithms_check

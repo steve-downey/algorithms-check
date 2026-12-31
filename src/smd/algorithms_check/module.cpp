@@ -31,20 +31,25 @@ namespace {
 
 class AlgorithmsCheckModule : public clang::tidy::ClangTidyModule {
   public:
-    void addCheckFactories(clang::tidy::ClangTidyCheckFactories& factories) override;
+    void
+    addCheckFactories(clang::tidy::ClangTidyCheckFactories &factories) override;
 };
 
 } // namespace
 } // namespace smd::algorithms_check
 
-void smd::algorithms_check::AlgorithmsCheckModule::addCheckFactories(clang::tidy::ClangTidyCheckFactories& factories) {
+void smd::algorithms_check::AlgorithmsCheckModule::addCheckFactories(
+    clang::tidy::ClangTidyCheckFactories &factories) {
     factories.registerCheck<NoRawLoopsCheck>("algorithms-no-raw-loops");
     factories.registerCheck<NoRawSwitchCheck>("algorithms-no-raw-switch");
     factories.registerCheck<NoRawLinkWalkCheck>("algorithms-no-raw-link-walk");
-    factories.registerCheck<NoStreamFormattingCheck>("algorithms-no-stream-formatting");
+    factories.registerCheck<NoStreamFormattingCheck>(
+        "algorithms-no-stream-formatting");
     factories.registerCheck<NoTypeDispatchCheck>("algorithms-no-type-dispatch");
-    factories.registerCheck<NoIndexOnlyIotaCheck>("algorithms-no-index-only-iota");
-    factories.registerCheck<NoNeighbourReadCheck>("algorithms-no-neighbour-read");
+    factories.registerCheck<NoIndexOnlyIotaCheck>(
+        "algorithms-no-index-only-iota");
+    factories.registerCheck<NoNeighbourReadCheck>(
+        "algorithms-no-neighbour-read");
     factories.registerCheck<NoRawForEachCheck>("algorithms-no-raw-for-each");
     register_census(factories, "algorithms-census");
 }
@@ -53,7 +58,9 @@ namespace {
 
 // The registrar object whose constructor performs the registration at
 // dlopen time.
-const clang::tidy::ClangTidyModuleRegistry::Add<smd::algorithms_check::AlgorithmsCheckModule>
-    algorithms_check_registration("algorithms-check-module", "checks that ask for the named algorithm");
+const clang::tidy::ClangTidyModuleRegistry::Add<
+    smd::algorithms_check::AlgorithmsCheckModule>
+    algorithms_check_registration("algorithms-check-module",
+                                  "checks that ask for the named algorithm");
 
 } // namespace

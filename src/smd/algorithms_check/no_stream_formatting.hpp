@@ -28,11 +28,14 @@ namespace smd::algorithms_check {
 //   Suggestion  what the finding asks for instead, as a clause
 class NoStreamFormattingCheck : public clang::tidy::ClangTidyCheck {
   public:
-    NoStreamFormattingCheck(llvm::StringRef name, clang::tidy::ClangTidyContext* context);
+    NoStreamFormattingCheck(llvm::StringRef name,
+                            clang::tidy::ClangTidyContext *context);
 
-    void storeOptions(clang::tidy::ClangTidyOptions::OptionMap& options) override;
-    void registerMatchers(clang::ast_matchers::MatchFinder* finder) override;
-    void check(const clang::ast_matchers::MatchFinder::MatchResult& result) override;
+    void
+    storeOptions(clang::tidy::ClangTidyOptions::OptionMap &options) override;
+    void registerMatchers(clang::ast_matchers::MatchFinder *finder) override;
+    void
+    check(const clang::ast_matchers::MatchFinder::MatchResult &result) override;
 
   private:
     std::string d_marker;

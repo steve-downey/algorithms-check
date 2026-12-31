@@ -14,7 +14,7 @@ auto fixture::skip_digits(std::string_view text) -> std::size_t {
     return at;
 }
 
-auto fixture::total(const int* values, std::size_t size) -> int {
+auto fixture::total(const int *values, std::size_t size) -> int {
     int sum = 0;
     // substrate generic algorithm: effect walk over a raw array
     for (std::size_t i = 0; i != size; ++i) {
